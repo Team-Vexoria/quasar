@@ -1,0 +1,8 @@
+# Provena — Architectural & Product Decisions
+
+- Product renamed from Pramaan to **Provena** across central brand config (`src/lib/config/brand.ts`), UI copy, and metadata.
+- **UI System (User Override — Tradeverse Design Language):** Entirely redesigned to match Tradeverse's institutional luxury light canvas (`#F6F4EE` Moondust cream canvas with subtle forest-emerald ambient radials, `#FFFFFF` elevated rounded-2xl/3xl panels with `#DDE1EC`/`#DDD6C7` borders, `#1E4D3B` Forest Emerald primary accent, `#C27824` Amber/Ochre active nav highlight, `#111114` dark metallic summary pills, `Inter` + `IBM Plex Sans` + `JetBrains Mono` + `Playfair Display`, floating scroll-adaptive capsule navbar, eye-level quick status strip, balanced 12-column grids, Lucide icons, and GSAP + ScrollReveal choreography with zero bounce).
+- Database uses dual Postgres 16 support: embedded `@electric-sql/pglite` persisted at `./.provena-pgdata` when `DATABASE_URL` is unset (zero-install local run), and standard `pg` pool when `DATABASE_URL` is set (Docker Compose / Neon / Supabase).
+- Row Level Security (`FORCE ROW LEVEL SECURITY`) is enforced via a dedicated non-owner, non-superuser role `provena_app` with `SET LOCAL ROLE provena_app`, `app.tenant_id`, and `app.user_role` per transaction.
+- Authentication uses an HMAC-SHA256 signed `httpOnly` session cookie (`provena_session`) carrying `userId`, `role`, `tenantId` for instant demo role switching and credentials login.
+- Question banks for the 55-skill taxonomy seed curated rich MCQs for core demo/placement subjects and structured domain MCQs for remaining `theoretical` and `both` skills.

@@ -1,0 +1,1 @@
+Extract only verified taxonomy skill IDs explicitly mentioned in the student's resume text. Never invent skills or assign verification states. Output JSON matching { "skillIds": string[] }.

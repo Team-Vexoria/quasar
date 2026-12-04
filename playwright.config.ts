@@ -1,0 +1,17 @@
+import { defineConfig } from "@playwright/test";
+
+export default defineConfig({
+  testDir: "./tests/e2e",
+  timeout: 60000,
+  use: {
+    baseURL: "http://127.0.0.1:3000",
+    channel: "msedge",
+    headless: true,
+  },
+  webServer: {
+    command: "npm run start",
+    url: "http://127.0.0.1:3000/login",
+    reuseExistingServer: true,
+    timeout: 60000,
+  },
+});

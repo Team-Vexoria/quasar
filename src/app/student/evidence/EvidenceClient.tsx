@@ -1,0 +1,488 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
+import { SKILL_TAXONOMY } from "@/lib/proof/taxonomy";
+import type { SkillState } from "@/lib/proof/engine";
+import { Stamp } from "@/components/Stamp";
+import { LedgerLine } from "@/components/LedgerLine";
+import { ScrollReveal } from "@/components/ScrollReveal";
+
+interface MentorOption {
+  id: string;
+  name: string;
+  department: string | null;
+}
+
+interface PendingMentorItem {
+  id: string;
+  skillId: string;
+  summary: Record<string, unknown>;
+}
+
+const SAMPLE_RESUME = `RAHUL MEHTA — B.Tech CSE (2027) | CGPA 7.4
+Skills: Python, JavaScript, SQL, Docker, DBMS, React, Node.js, Operating Systems, Computer Networks, OOP, Git, REST APIs, Data Structures, Algorithms.
+Projects: Campus Ledger API (FastAPI, Python), Hostel Mess Tracker (React, Express).`;
+
+export function EvidenceClient({
+  initialGithub,
+  initialLeetcode,
+  mentors,
+  pendingAttestations: initPending,
+}: {
+  initialGithub: string;
+  initialLeetcode: string;
+  mentors: MentorOption[];
+  pendingAttestations: PendingMentorItem[];
+}) {
+  const [ghUser, setGhUser] = useState(initialGithub || "rahul-mehta-dev");
+  const [ghPreview, setGhPreview] = useState<{
+    reposFound: number;
+    languagesDetected: string[];
+    frameworksDetected: string[];
+    willRead: string[];
+  } | null>(null);
+  const [ghResult, setGhResult] = useState<{
+    reposFound: number;
+    note?: string;
+    changes: Array<{ skillId: string; skillName: string; beforeState: string; afterState: string; confidence: number }>;
+  } | null>(null);
+  const [ghBusy, setGhBusy] = useState(false);
+
+  const [lcUser, setLcUser] = useState(initialLeetcode || "rahul_codes");
+  const [lcResult, setLcResult] = useState<{
+    easySolved: number;
+    mediumSolved: number;
+    hardSolved: number;
+    totalSolved: number;
+    topTags: Array<{ tag: string; count: number }>;
+  } | null>(null);
+  const [lcBusy, setLcBusy] = useState(false);
+
+  const [certSkill, setCertSkill] = useState("docker");
+  const [certKind, setCertKind] = useState<"certificate" | "lab" | "competition" | "internship">("certificate");
+  const [certTitle, setCertTitle] = useState("");
+  const [certIssuer, setCertIssuer] = useState("");
+  const [certUrl, setCertUrl] = useState("");
+  const [certMsg, setCertMsg] = useState<string | null>(null);
+
+  const [mentorSkill, setMentorSkill] = useState("communication");
+  const [mentorId, setMentorId] = useState(mentors[0]?.id ?? "");
+  const [mentorNote, setMentorNote] = useState("");
+  const [pendingAttestations, setPendingAttestations] = useState<PendingMentorItem[]>(initPending);
+  const [mentorMsg, setMentorMsg] = useState<string | null>(null);
+
+  const [resumeText, setResumeText] = useState("");
+  const [resumeResult, setResumeResult] = useState<{
+    total: number;
+    verified: number;
+    partial: number;
+    claimed: number;
+    items: Array<{ skillId: string; skillName: string; state: string }>;
+  } | null>(null);
+  const [resumeBusy, setResumeBusy] = useState(false);
+
+  async function previewGithub() {
+    setGhBusy(true);
+    try {
+      const res = await fetch("/api/evidence/github/sync", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: ghUser, previewOnly: true }),
+      });
+      if (res.ok) setGhPreview(await res.json());
+    } finally {
+      setGhBusy(false);
+    }
+  }
+
+  async function syncGithub() {
+    setGhBusy(true);
+    try {
+      const res = await fetch("/api/evidence/github/sync", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: ghUser }),
+      });
+      if (res.ok) setGhResult(await res.json());
+    } finally {
+      setGhBusy(false);
+    }
+  }
+
+  async function syncLeetCode() {
+    setLcBusy(true);
+    try {
+      const res = await fetch("/api/evidence/leetcode/sync", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: lcUser }),
+      });
+      if (res.ok) setLcResult(await res.json());
+    } finally {
+      setLcBusy(false);
+    }
+  }
+
+  async function addCertificate(e: React.FormEvent) {
+    e.preventDefault();
+    setCertMsg(null);
+    const res = await fetch("/api/evidence/certificate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        skillId: certSkill,
+        kind: certKind,
+        title: certTitle,
+        issuer: certIssuer,
+        sourceUrl: certUrl || undefined,
+      }),
+    });
+    const data = await res.json();
+    if (res.ok) {
+      setCertMsg(`Saved. Skill state is now ${data.result.state} (${data.result.confidence.toFixed(2)}).`);
+      setCertTitle("");
+      setCertIssuer("");
+      setCertUrl("");
+    } else {
+      setCertMsg(data.error ?? "Failed to save.");
+    }
+  }
+
+  async function requestMentor(e: React.FormEvent) {
+    e.preventDefault();
+    setMentorMsg(null);
+    const res = await fetch("/api/evidence/attest", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        mode: "request",
+        skillId: mentorSkill,
+        mentorUserId: mentorId,
+        note: mentorNote,
+      }),
+    });
+    const data = await res.json();
+    if (res.ok) {
+      setPendingAttestations((prev) => [
+        ...prev,
+        { id: data.id, skillId: mentorSkill, summary: { studentNote: mentorNote } },
+      ]);
+      setMentorMsg("Request sent to faculty mentor.");
+      setMentorNote("");
+    }
+  }
+
+  async function approveAsMentor(evidenceId: string) {
+    const res = await fetch("/api/evidence/attest", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mode: "approve", evidenceId }),
+    });
+    if (res.ok) {
+      setPendingAttestations((prev) => prev.filter((p) => p.id !== evidenceId));
+      setMentorMsg("Mentor sign-off attested and skill recomputed.");
+    }
+  }
+
+  async function importResume() {
+    setResumeBusy(true);
+    try {
+      const res = await fetch("/api/resume/import", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: resumeText }),
+      });
+      if (res.ok) setResumeResult(await res.json());
+    } finally {
+      setResumeBusy(false);
+    }
+  }
+
+  return (
+    <div className="space-y-8 animate-archetype-fade">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="font-mono-proof text-[14px] uppercase tracking-wider text-[#5C6860]">
+            Proof sources
+          </p>
+          <h1 className="page-title mt-1">Link evidence</h1>
+        </div>
+        <Link href="/student/proof" className="btn-moondust">
+          <span>Back to My proof</span>
+          <ArrowRight className="w-4 h-4" />
+        </Link>
+      </div>
+
+      {/* 1. GitHub */}
+      <ScrollReveal direction="up">
+        <section id="github" className="studio-desk p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div className="lg:col-span-8 space-y-4">
+            <h2 className="section-heading">1. GitHub repositories (read-only)</h2>
+            <div className="flex flex-wrap gap-3">
+              <input
+                type="text"
+                aria-label="GitHub username"
+                value={ghUser}
+                onChange={(e) => setGhUser(e.target.value)}
+                placeholder="rahul-mehta-dev"
+                className="min-h-[44px] flex-1 min-w-[200px] px-3.5 bg-white border border-[#DDE1EC] rounded-xl text-[15px]"
+              />
+              <button type="button" onClick={previewGithub} disabled={ghBusy} className="btn-outline">
+                Preview scope
+              </button>
+              <button type="button" onClick={syncGithub} disabled={ghBusy} className="btn-emerald">
+                {ghBusy ? "Syncing..." : "Sync GitHub"}
+              </button>
+            </div>
+
+            {ghPreview && (
+              <div className="rounded-2xl bg-[#F6F4EE] border border-[#E5E0D5] p-4 space-y-2 animate-archetype-fade">
+                <p className="text-[15px] font-bold">
+                  Preview: {ghPreview.reposFound} non-fork repositories
+                </p>
+                <p className="text-[14px] text-[#5C6860]">
+                  Languages: {ghPreview.languagesDetected.join(", ") || "None"} · Frameworks:{" "}
+                  {ghPreview.frameworksDetected.join(", ") || "None"}
+                </p>
+              </div>
+            )}
+
+            {ghResult && (
+              <div className="rounded-2xl bg-[#F5F6FA] border border-[#DDE1EC] p-4 space-y-3 animate-archetype-fade">
+                {ghResult.note && <p className="text-[14px] text-rose-700 font-semibold">{ghResult.note}</p>}
+                <p className="text-[15px] font-bold">
+                  Synced {ghResult.reposFound} repositories. Updated skills:
+                </p>
+                <div className="space-y-2">
+                  {ghResult.changes.map((c) => (
+                    <div key={c.skillId} className="flex flex-wrap items-center justify-between gap-2 py-1.5 border-b border-[#E5E0D5] last:border-b-0">
+                      <span className="text-[15px] font-semibold">{c.skillName}</span>
+                      <div className="flex items-center gap-3">
+                        <span className="font-mono-proof text-[14px] text-[#5C6860]">{c.beforeState} -&gt;</span>
+                        <Stamp state={c.afterState as SkillState} animateSlam={c.afterState === "verified"} />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+          <aside className="lg:col-span-4 rounded-2xl bg-[#F6F4EE] border border-[#E5E0D5] p-4 space-y-2">
+            <p className="section-heading">Sample handles</p>
+            <p className="text-[14px] text-[#5C6860]">
+              Try rahul-mehta-dev, ananya-web-craft, priya-systems, or rohan-ml-lab.
+            </p>
+          </aside>
+        </section>
+      </ScrollReveal>
+
+      {/* 2. LeetCode */}
+      <ScrollReveal direction="up">
+        <section id="leetcode" className="studio-desk p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div className="lg:col-span-8 space-y-4">
+            <h2 className="section-heading">2. LeetCode statistics</h2>
+            <div className="flex flex-wrap gap-3">
+              <input
+                type="text"
+                aria-label="LeetCode username"
+                value={lcUser}
+                onChange={(e) => setLcUser(e.target.value)}
+                placeholder="rahul_codes"
+                className="min-h-[44px] flex-1 min-w-[200px] px-3.5 bg-white border border-[#DDE1EC] rounded-xl text-[15px]"
+              />
+              <button type="button" onClick={syncLeetCode} disabled={lcBusy} className="btn-emerald">
+                {lcBusy ? "Syncing..." : "Sync LeetCode"}
+              </button>
+            </div>
+            {lcResult && (
+              <div className="rounded-2xl bg-[#F6F4EE] border border-[#E5E0D5] p-4 space-y-1.5 animate-archetype-fade">
+                <p className="font-mono-proof text-[15px] font-bold">
+                  Solved {lcResult.totalSolved}: Easy {lcResult.easySolved} · Medium {lcResult.mediumSolved} · Hard {lcResult.hardSolved}
+                </p>
+                <p className="text-[14px] text-[#5C6860]">
+                  Top tags: {lcResult.topTags.map((t) => `${t.tag} (${t.count})`).join(", ")}
+                </p>
+              </div>
+            )}
+          </div>
+          <aside className="lg:col-span-4 rounded-2xl bg-[#F6F4EE] border border-[#E5E0D5] p-4">
+            <p className="text-[14px] text-[#5C6860]">
+              100+ solved with 25+ mediums verifies Data Structures and Algorithms.
+            </p>
+          </aside>
+        </section>
+      </ScrollReveal>
+
+      {/* 3. Certificates & Labs */}
+      <ScrollReveal direction="up">
+        <section className="studio-desk p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <form onSubmit={addCertificate} className="lg:col-span-8 space-y-4">
+            <h2 className="section-heading">3. Certificates, labs &amp; competitions</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <select
+                value={certSkill}
+                onChange={(e) => setCertSkill(e.target.value)}
+                className="min-h-[44px] px-3.5 bg-white border border-[#DDE1EC] rounded-xl text-[15px]"
+              >
+                {SKILL_TAXONOMY.map((sk) => (
+                  <option key={sk.id} value={sk.id}>{sk.name}</option>
+                ))}
+              </select>
+              <select
+                value={certKind}
+                onChange={(e) => setCertKind(e.target.value as typeof certKind)}
+                className="min-h-[44px] px-3.5 bg-white border border-[#DDE1EC] rounded-xl text-[15px]"
+              >
+                <option value="certificate">Certificate</option>
+                <option value="lab">Academic lab work</option>
+                <option value="competition">Hackathon / competition</option>
+                <option value="internship">Internship letter</option>
+              </select>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <input
+                type="text"
+                required
+                value={certTitle}
+                onChange={(e) => setCertTitle(e.target.value)}
+                placeholder="Title (e.g. Docker Essentials)"
+                className="min-h-[44px] px-3.5 bg-white border border-[#DDE1EC] rounded-xl text-[15px]"
+              />
+              <input
+                type="text"
+                required
+                value={certIssuer}
+                onChange={(e) => setCertIssuer(e.target.value)}
+                placeholder="Issuer or lab name"
+                className="min-h-[44px] px-3.5 bg-white border border-[#DDE1EC] rounded-xl text-[15px]"
+              />
+            </div>
+            <input
+              type="url"
+              value={certUrl}
+              onChange={(e) => setCertUrl(e.target.value)}
+              placeholder="Checkable credential URL (optional)"
+              className="w-full min-h-[44px] px-3.5 bg-white border border-[#DDE1EC] rounded-xl text-[15px]"
+            />
+            <button type="submit" className="btn-moondust">Attach evidence</button>
+            {certMsg && <p className="text-[15px] text-emerald-700 font-semibold">{certMsg}</p>}
+          </form>
+          <aside className="lg:col-span-4 rounded-2xl bg-[#F6F4EE] border border-[#E5E0D5] p-4">
+            <p className="text-[14px] text-[#5C6860]">
+              Certificates with a checkable URL add 0.50 (strong). Without a URL they stay Observed (0.20).
+            </p>
+          </aside>
+        </section>
+      </ScrollReveal>
+
+      {/* 4. Mentor Sign-off */}
+      <ScrollReveal direction="up">
+        <section id="mentor" className="studio-desk p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div className="lg:col-span-8 space-y-4">
+            <h2 className="section-heading">4. Faculty mentor sign-off</h2>
+            <form onSubmit={requestMentor} className="space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <select
+                  value={mentorSkill}
+                  onChange={(e) => setMentorSkill(e.target.value)}
+                  className="min-h-[44px] px-3.5 bg-white border border-[#DDE1EC] rounded-xl text-[15px]"
+                >
+                  {SKILL_TAXONOMY.map((sk) => (
+                    <option key={sk.id} value={sk.id}>{sk.name}</option>
+                  ))}
+                </select>
+                <select
+                  value={mentorId}
+                  onChange={(e) => setMentorId(e.target.value)}
+                  className="min-h-[44px] px-3.5 bg-white border border-[#DDE1EC] rounded-xl text-[15px]"
+                >
+                  {mentors.map((m) => (
+                    <option key={m.id} value={m.id}>{m.name} ({m.department ?? "Faculty"})</option>
+                  ))}
+                </select>
+              </div>
+              <input
+                type="text"
+                required
+                value={mentorNote}
+                onChange={(e) => setMentorNote(e.target.value)}
+                placeholder="Short note (e.g. Demonstrated viva in SE Lab)"
+                className="w-full min-h-[44px] px-3.5 bg-white border border-[#DDE1EC] rounded-xl text-[15px]"
+              />
+              <button type="submit" className="btn-moondust">Request mentor attestation</button>
+            </form>
+            {mentorMsg && <p className="text-[15px] text-emerald-700 font-semibold">{mentorMsg}</p>}
+            {pendingAttestations.length > 0 && (
+              <div className="rounded-2xl bg-[#F6F4EE] border border-[#E5E0D5] p-4 space-y-2">
+                <p className="font-mono-proof text-[14px] text-[#5C6860]">Faculty quick-attest tray</p>
+                {pendingAttestations.map((p) => (
+                  <div key={p.id} className="flex items-center justify-between gap-3 py-1.5 border-b border-[#E5E0D5] last:border-b-0">
+                    <span className="text-[15px]">{p.skillId} — {String(p.summary.studentNote ?? "Pending review")}</span>
+                    <button type="button" onClick={() => approveAsMentor(p.id)} className="btn-emerald py-1.5 px-3 text-[14px] min-h-[38px]">
+                      Attest (+0.70)
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+          <aside className="lg:col-span-4 rounded-2xl bg-[#F6F4EE] border border-[#E5E0D5] p-4">
+            <p className="text-[14px] text-[#5C6860]">
+              Mentor sign-off lets faculty verify offline projects and communication skills fairly.
+            </p>
+          </aside>
+        </section>
+      </ScrollReveal>
+
+      {/* 5. One-time Resume Claim Import */}
+      <ScrollReveal direction="up">
+        <section id="resume" className="studio-desk p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div className="lg:col-span-8 space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="section-heading">5. One-time resume claim import</h2>
+              <button type="button" onClick={() => setResumeText(SAMPLE_RESUME)} className="btn-text">
+                Load sample resume
+              </button>
+            </div>
+            <textarea
+              rows={4}
+              value={resumeText}
+              onChange={(e) => setResumeText(e.target.value)}
+              placeholder="Paste text from your existing resume to compare claims against verified proof..."
+              className="w-full p-3.5 bg-white border border-[#DDE1EC] rounded-xl text-[15px]"
+            />
+            <button
+              type="button"
+              disabled={resumeBusy || resumeText.trim().length < 10}
+              onClick={importResume}
+              className="btn-emerald"
+            >
+              {resumeBusy ? "Checking claims..." : "Check my resume claims"}
+            </button>
+
+            {resumeResult && (
+              <div className="rounded-2xl bg-[#F6F4EE] border border-[#E5E0D5] p-5 space-y-3 animate-archetype-fade">
+                <p className="text-[20px] font-extrabold text-[#15201A]">
+                  {resumeResult.total} skills on your resume.{" "}
+                  <span className="text-emerald-700">{resumeResult.verified} verified.</span>{" "}
+                  <span className="text-[#1E3A8A]">{resumeResult.partial} partial.</span>{" "}
+                  <span className="text-[#5C6860]">{resumeResult.claimed} still claims.</span>
+                </p>
+                {resumeResult.items.map((item) => (
+                  <LedgerLine key={item.skillId} label={item.skillName} value={item.state} />
+                ))}
+              </div>
+            )}
+          </div>
+          <aside className="lg:col-span-4 rounded-2xl bg-[#F6F4EE] border border-[#E5E0D5] p-4">
+            <p className="text-[14px] text-[#5C6860]">
+              Nothing is discarded. Unproved resume skills stay Claimed until you verify them.
+            </p>
+          </aside>
+        </section>
+      </ScrollReveal>
+    </div>
+  );
+}

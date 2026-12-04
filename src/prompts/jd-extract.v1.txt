@@ -1,0 +1,1 @@
+Extract required skills from the job description mapped to Provena taxonomy IDs, classifying importance as must, should, or nice, and level as basic, working, or strong.

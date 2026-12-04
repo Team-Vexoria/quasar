@@ -1,0 +1,305 @@
+@import "tailwindcss";
+
+/*
+ * Provena Design System — Aligned with Tradeverse Institutional Luxury Canvas
+ * Warm Moondust Ivory (#F6F4EE), Forest Emerald (#1E4D3B), Amber Ochre (#C27824), Titanium Dark (#111114).
+ */
+:root {
+  --canvas: #F6F4EE;
+  --surface: #FFFFFF;
+  --ribbon: #F0EDE4;
+  --toolbar: #F5F6FA;
+  --tray: #E7ECF5;
+  --border-warm: #E5E0D5;
+  --border-pill: #DDD6C7;
+  --border-desk: #DDE1EC;
+
+  --ink: #15201A;
+  --ink-heading: #22223B;
+  --ink-muted: #5C6860;
+  --ink-slate: #525866;
+
+  --forest: #1E4D3B;
+  --forest-hover: #153A2C;
+  --ochre: #C27824;
+  --titanium: #111114;
+
+  --emerald: #10B981;
+  --rose: #E11D48;
+  --sky-ink: #1E3A8A;
+  --sky-bg: #EFF6FF;
+
+  --ease-capsule: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-panel: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+html,
+body {
+  background-color: #F6F4EE;
+  background-image:
+    radial-gradient(at 15% 0%, rgba(30, 77, 59, 0.04) 0px, transparent 55%),
+    radial-gradient(at 85% 15%, rgba(16, 185, 129, 0.03) 0px, transparent 50%);
+  background-attachment: fixed;
+  color: #15201A;
+  font-family: "Inter", "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  font-size: 16px;
+  line-height: 1.55;
+  min-height: 100%;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Custom Scrollbar for Luxury Light Theme */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #F0EDE4;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #C8C2B3;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #1E4D3B;
+}
+
+.font-display {
+  font-family: "Inter", "IBM Plex Sans", sans-serif;
+  letter-spacing: -0.025em;
+}
+
+.font-serif-accent {
+  font-family: "Playfair Display", Georgia, serif;
+}
+
+.font-mono-proof {
+  font-family: "JetBrains Mono", monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.page-title {
+  font-family: "Inter", sans-serif;
+  font-weight: 800;
+  font-size: clamp(30px, 3.6vw, 48px);
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  color: #15201A;
+}
+
+.section-heading {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #5C6860;
+}
+
+:focus-visible {
+  outline: 2px solid #1E4D3B;
+  outline-offset: 2px;
+}
+
+/* Primary Institutional Forest Emerald CTA */
+.btn-emerald {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 22px;
+  background-color: #1E4D3B;
+  color: #FFFFFF;
+  font-weight: 700;
+  font-size: 15px;
+  border-radius: 12px;
+  box-shadow: 0 8px 20px -6px rgba(30, 77, 59, 0.35);
+  cursor: pointer;
+  transition: background-color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+}
+
+.btn-emerald:hover:not(:disabled) {
+  background-color: #153A2C;
+  transform: translateY(-1px);
+  box-shadow: 0 12px 24px -6px rgba(30, 77, 59, 0.42);
+}
+
+.btn-emerald:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.btn-emerald:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Moondust Secondary CTA */
+.btn-moondust {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 20px;
+  background-color: #F0EDE4;
+  color: #1E4D3B;
+  font-weight: 700;
+  font-size: 15px;
+  border: 1px solid #E5E0D5;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: background-color 180ms ease, border-color 180ms ease, transform 180ms ease;
+}
+
+.btn-moondust:hover:not(:disabled) {
+  background-color: #EAE5D9;
+  border-color: #C8C2B3;
+}
+
+.btn-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 9px 18px;
+  background-color: #FFFFFF;
+  color: #15201A;
+  font-weight: 600;
+  font-size: 15px;
+  border: 1px solid #DDE1EC;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: border-color 180ms ease, background-color 180ms ease;
+}
+
+.btn-outline:hover:not(:disabled) {
+  border-color: #1E4D3B;
+  background-color: #F8FAFC;
+}
+
+.btn-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 4px 8px;
+  color: #1E4D3B;
+  font-weight: 600;
+  font-size: 15px;
+  cursor: pointer;
+  transition: color 150ms ease;
+}
+
+.btn-text:hover {
+  color: #C27824;
+}
+
+/* Studio Desk Card */
+.studio-desk {
+  background-color: rgba(255, 255, 255, 0.95);
+  border: 1px solid #DDE1EC;
+  border-radius: 24px;
+  box-shadow: 0 18px 45px -16px rgba(34, 34, 59, 0.12);
+  overflow: hidden;
+}
+
+.studio-card {
+  background-color: #FFFFFF;
+  border: 1px solid #E5E0D5;
+  border-radius: 16px;
+  box-shadow: 0 2px 10px -4px rgba(21, 32, 26, 0.06);
+}
+
+/* Tradeverse Animations */
+@keyframes archetypeFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.995);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes telemetryPulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@keyframes drawerSlideIn {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes stampPop {
+  0% {
+    opacity: 0;
+    transform: scale(1.18);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes marquee {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-archetype-fade {
+  animation: archetypeFadeIn 0.35s var(--ease-panel) forwards;
+}
+
+.animate-telemetry-pulse {
+  animation: telemetryPulse 2.2s ease-in-out infinite;
+}
+
+.animate-drawer-in {
+  animation: drawerSlideIn 260ms var(--ease-capsule) both;
+}
+
+.animate-stamp-pop {
+  animation: stampPop 220ms var(--ease-panel) both;
+}
+
+.animate-marquee-stream {
+  display: flex;
+  width: max-content;
+  animation: marquee 34s linear infinite;
+}
+
+.animate-marquee-stream:hover {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-archetype-fade,
+  .animate-telemetry-pulse,
+  .animate-drawer-in,
+  .animate-stamp-pop,
+  .animate-marquee-stream {
+    animation: none !important;
+  }
+  * {
+    transition-duration: 0.01ms !important;
+  }
+}
